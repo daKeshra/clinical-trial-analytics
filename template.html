@@ -1,0 +1,54 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Malaria studies in Africa · Damilare Keshinro</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1180px;padding:3vw;background:#f6f5ef;color:#142f39;font:16px/1.5 system-ui}header,nav,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{border-bottom:1px solid;padding-bottom:15px;font:bold 12px monospace;letter-spacing:1px}h1{font:normal clamp(36px,5vw,68px)/1.1 Georgia;margin:32px 0 10px;letter-spacing:-.04em}h2{font:26px Georgia;margin:0 0 10px}p{margin:8px 0 18px}nav{justify-content:start;margin:22px 0}select,button{font:inherit;cursor:pointer;color:inherit;background:white;border:1px solid #becbc8;border-radius:5px;padding:6px 10px}button:hover,button:focus-visible{background:#d7ede6}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0}section{background:white;border:1px solid #dedfd9;padding:24px;border-radius:12px;min-width:0}aside{background:#10343e;color:white;padding:22px 28px;border-radius:12px}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}strong{display:block;font:46px Georgia;color:#92e3c9}aside p{border-top:1px solid #49656b;padding-top:14px;margin:16px 0 0}.bar{display:grid;grid-template-columns:40% 1fr 35px;align-items:center;width:100%;border:none;text-align:left;padding:6px;font-size:14px}.bar b{text-align:right}i{height:13px;background:#148279;border-radius:2px}.on{background:#d7ede6}.years{display:flex;align-items:end;height:155px}.years div{text-align:center;flex:1;font-size:12px}.years i{display:block;width:70%;margin:5px auto;background:#5264a6}small,footer{color:#48616b;font-size:14px}footer{margin:24px 0}a{color:#066d66}table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:10px;text-align:left;border-bottom:1px solid #ddd}#list{max-height:390px;overflow:auto}summary{cursor:pointer;margin-top:10px} @media(max-width:760px){.grid{grid-template-columns:1fr}.metrics{grid-template-columns:1fr 1fr}section,aside{padding:14px}}
+</style>
+<header><span>DAMILARE KESHINRO</span><span>03 / CLINICAL RESEARCH ANALYTICS</span></header>
+<h1>Malaria studies in Africa</h1>
+<p>Where did malaria-related studies list research sites? Explore ClinicalTrials.gov records by study start year.</p>
+<nav><label>From <select id=lo></select></label><label>Through <select id=hi></select></label><select aria-label="Study type" id=kind><option value="">All study types</option><option>Interventional</option><option>Observational</option></select><button id=reset>Reset</button></nav>
+<aside id=stats aria-live=polite></aside>
+<div class=grid><section><h2>African countries</h2><small>Select a country to inspect its studies below.</small><div id=top></div><details><summary id=more></summary><div id=rest></div></details></section>
+<section><h2>Studies starting each year</h2><small>Unique studies with an African location</small><div class=years id=trend></div><hr style="border:0;border-top:1px solid #ddd;margin:22px 0"><h2>Global reach</h2><div id=regions></div><small id=note></small></section></div>
+<section id=records><div class=line><h2 id=heading></h2><button id=save>Download CSV</button></div>
+<nav><button id=all>All matches</button><button id=af>Africa</button><button id=multi>Multiple African countries</button><button id=missing>Missing country</button></nav>
+<div id=list></div></section>
+<footer>Source · <a href="https://clinicaltrials.gov/data-api/api">ClinicalTrials.gov</a> · Snapshot <span id=date></span>. Condition search “malaria”, study starts 2015–2024. Each study counts once per listed country and once per region. Site locations do not establish participant numbers, nationality or disease burden. Registry records can change.</footer>
+<script>
+const [rows,map,stamp]=/*SNAPSHOT*/;
+const el=id=>document.getElementById(id), africa=r=>r[3].filter(c=>map[c]=='Africa'), years=Array.from({length:10},(_,i)=>2015+i);
+el('date').textContent=stamp.slice(0,10);
+for(let id of ['lo','hi'])el(id).innerHTML=years.map(y=>'<option>'+y+'</option>').join('');
+let base,local,shown;
+function show(title,data){
+ shown=data;el('heading').textContent=title+' · '+data.length;
+ el('list').innerHTML=data.length?'<table><tr><th>Registry ID</th><th>Start</th><th>Type</th><th>All countries</th><th>Phase</th><th>Lead sponsor class</th></tr>'+data.map(([id,y,k,c,p,s])=>'<tr><td><a target="_blank" rel="noopener" href="https://clinicaltrials.gov/study/'+id+'">'+id+'</a></td><td>'+y+'</td><td>'+k+'</td><td>'+(c.join(', ')||'Unknown')+'</td><td>'+p+'</td><td>'+s+'</td></tr>').join('')+'</table>':'No matching records.';
+ el('list').scrollTop=0
+}
+function bars(id,entries,max){
+ el(id).replaceChildren();
+ for(let [label,data] of entries){
+ let b=document.createElement('button');b.className='bar';b.innerHTML='<span>'+label+'</span><i style="width:'+100*data.length/max+'%"></i><b>'+data.length+'</b>';
+ b.onclick=()=>{show(label,data);el('records').scrollIntoView()};el(id).append(b)
+ }}
+function render(){
+ let a=+el('lo').value,z=+el('hi').value,k=el('kind').value;
+ base=rows.filter(r=>r[1]>=a&&r[1]<=z&&(!k||r[2]==k));local=base.filter(r=>africa(r).length);
+ let pairs=local.reduce((n,r)=>n+africa(r).length,0),multi=local.filter(r=>africa(r).length>1);
+ el('stats').innerHTML='<div class=metrics>'+[[base.length,'Global studies'],[local.length,'Studies in Africa'],[base.length?Math.round(100*local.length/base.length)+'%':'—','Share of global studies'],[pairs,'Study–country pairs in Africa']].map(([v,t])=>'<div><strong>'+v+'</strong>'+t+'</div>').join('')+'</div><p>'+multi.length+' studies listed multiple African countries. Adding the country totals counts '+(pairs-local.length)+' extra appearances.</p>';
+ let rank=arr=>arr.filter(x=>x[1].length).sort((x,y)=>y[1].length-x[1].length||x[0].localeCompare(y[0]));
+ let cs=rank([...new Set(local.flatMap(africa))].map(c=>[c,local.filter(r=>r[3].includes(c))]));
+ bars('top',cs.slice(0,9),cs[0]?.[1].length);bars('rest',cs.slice(9),cs[0]?.[1].length);el('more').textContent='Show '+Math.max(cs.length-9,0)+' more countries';el('more').parentElement.hidden=cs.length<=9;
+ let reg=rank([...new Set(Object.values(map))].map(g=>[g,base.filter(r=>r[3].some(c=>map[c]==g))]));
+ bars('regions',reg,reg[0]?.[1].length);el('note').textContent='Regions overlap. '+base.filter(r=>!r[3].length).length+' studies have no country and remain in the global total.';
+ let counts=years.filter(y=>y>=a&&y<=z).map(y=>[y,local.filter(r=>r[1]==y).length]);
+ el('trend').innerHTML=counts.map(([y,n])=>'<div>'+n+'<i style="height:'+100*n/Math.max(1,...counts.map(x=>x[1]))+'px"></i>’'+String(y).slice(2)+'</div>').join('');
+ show('Africa',local)
+}
+el('lo').onchange=()=>{if(el('lo').value>el('hi').value)el('hi').value=el('lo').value;render()};
+el('hi').onchange=()=>{if(el('hi').value<el('lo').value)el('lo').value=el('hi').value;render()};
+el('kind').onchange=render;
+el('reset').onclick=()=>{el('lo').value=2015;el('hi').value=2024;el('kind').value='';render()};
+el('af').onclick=()=>show('Africa',local);el('multi').onclick=()=>show('Multiple African countries',local.filter(r=>africa(r).length>1));el('all').onclick=()=>show('Global',base);el('missing').onclick=()=>show('Missing country',base.filter(r=>!r[3].length));
+el('save').onclick=()=>{let link=document.createElement('a');link.href=URL.createObjectURL(new Blob([['id,start_year,type,countries,phase,sponsor_class',...shown.map(r=>r.map(v=>JSON.stringify(Array.isArray(v)?v.join(' | '):v)).join(','))].join('\r\n')],{type:'text/csv'}));link.download='study-selection.csv';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000)};
+el('reset').click();
+</script></html>
